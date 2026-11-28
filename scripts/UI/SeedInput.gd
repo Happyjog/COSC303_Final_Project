@@ -3,13 +3,11 @@ extends LineEdit
 var regex
 var old_text
 
-func get_seed(): # return random seed if there is none, otherwise 
+func get_seed() -> int: # return random seed if there is none, otherwise 
 	if text == "":
 		return randi()
 	else:
 		return text.to_int()
-	pass
-
 
 # make sure that the text box only receives numbers
 func _ready(): 

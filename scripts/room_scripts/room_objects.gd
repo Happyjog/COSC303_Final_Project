@@ -24,47 +24,61 @@ const TEXTURE_TILES = {
 }
 
 
+# Creates and returns the room's decorative objects.
+# Dictionary keys are local room coordinates.
+# Dictionary values are exact atlas coordinates.
+func generate_objects( layout: Array, rng: RandomNumberGenerator ) -> Dictionary:
+	var objects: Dictionary = {}
 
-func generate_objects(layout: Array, origin: Vector2i, rng: RandomNumberGenerator) -> void:
-
-	if layout.is_empty():
-		return
-
-	var height = layout.size()
-	var width = layout[0].size()
-
-	for y in range(height):
-		for x in range(width):
-
+	for y in range(layout.size()):
+		for x in range(layout[y].size()):
 			var tile_type: int = layout[y][x]
 			var item = null
 
-			# Only spawn objects on supported tile types
 			match tile_type:
-
 				1: # Interior floor
 					if rng.randf() < 0.04:
-						item = TEXTURE_TILES["FLOOR"].pick_random()
+						item = TEXTURE_TILES["FLOOR"][
+							rng.randi_range(
+								0,
+								TEXTURE_TILES["FLOOR"].size() - 1
+							)
+						]
 
 				6: # Top-left floor corner
 					if rng.randf() < 0.04:
-						item = TEXTURE_TILES["TOP_LEFT_FLOOR"].pick_random()
+						item = TEXTURE_TILES["TOP_LEFT_FLOOR"][0]
 
 				10: # Top wall
 					if rng.randf() < 0.04:
-						item = TEXTURE_TILES["TOP_WALL"].pick_random()
+						item = TEXTURE_TILES["TOP_WALL"][
+							rng.randi_range(
+								0,
+								TEXTURE_TILES["TOP_WALL"].size() - 1
+							)
+						]
 
-				4: # Left floor edge
+				4, 5: # Left or right floor edge
 					if rng.randf() < 0.04:
-						item = TEXTURE_TILES["LEFT_FLOOR"].pick_random()
-
-				5: # Right floor edge
-					if rng.randf() < 0.04:
-						item = TEXTURE_TILES["LEFT_FLOOR"].pick_random()
+						item = TEXTURE_TILES["LEFT_FLOOR"][0]
 
 			if item != null:
-				set_cell(
-					origin + Vector2i(x, y),
-					source_id,
-					item
-				)
+				objects[Vector2i(x, y)] = item
+
+	return objects
+
+
+# Renders previously generated objects.
+# No random choices are made here.
+func render_objects(
+	objects: Dictionary,
+	origin: Vector2i
+) -> void:
+	for local_position in objects:
+		var atlas_coord: Vector2i = objects[local_position]
+
+		set_cell(
+			origin + local_position,
+			source_id,
+			atlas_coord
+		)

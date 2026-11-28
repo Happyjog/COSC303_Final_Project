@@ -17,7 +17,7 @@ offset_bottom = -11.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="TextureRectd" type="TextureRect" parent="." unique_id=1143745973]
+[node name="Background" type="TextureRect" parent="." unique_id=1143745973]
 layout_mode = 1
 anchors_preset = -1
 anchor_right = 1.0
@@ -46,7 +46,7 @@ offset_bottom = 541.0
 texture = ExtResource("4_ka6nf")
 expand_mode = 3
 
-[node name="LineEdit" type="LineEdit" parent="TextureRect" unique_id=306952146]
+[node name="SeedInput" type="LineEdit" parent="TextureRect" unique_id=306952146]
 layout_mode = 0
 offset_left = 30.0
 offset_top = 14.0

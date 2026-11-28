@@ -62,15 +62,17 @@ const TILE_COORDS = {
 	}
 }
 
-# Returns a random atlas coordinate from an array
+
+# Returns a random atlas coordinate from a list.
 func get_random_tile_coord(coords: Array, rng: RandomNumberGenerator) -> Vector2i:
 	return coords[rng.randi_range(0, coords.size() - 1)]
 
-# Converts an integer tile type into its atlas coordinate
-func get_tile_coord(tile_type: int, rng: RandomNumberGenerator) -> Vector2i:
-	# FLOOR TILES: 0-8
+
+# randomly chooses a room tile type from its atlas coordinate.
+func get_tile_coord( tile_type: int, rng: RandomNumberGenerator) -> Vector2i:
 	match tile_type:
 		0: return TILE_COORDS["OUTSIDE"]
+
 		1: return get_random_tile_coord(TILE_COORDS["FLOOR"]["TILE"], rng)
 		2: return get_random_tile_coord(TILE_COORDS["FLOOR"]["TOP"], rng)
 		3: return get_random_tile_coord(TILE_COORDS["FLOOR"]["BOTTOM"], rng)
@@ -80,10 +82,12 @@ func get_tile_coord(tile_type: int, rng: RandomNumberGenerator) -> Vector2i:
 		7: return TILE_COORDS["FLOOR"]["TOP_RIGHT"][0]
 		8: return TILE_COORDS["FLOOR"]["BOTTOM_LEFT"][0]
 		9: return TILE_COORDS["FLOOR"]["BOTTOM_RIGHT"][0]
+
 		10: return get_random_tile_coord(TILE_COORDS["WALL"]["TOP"], rng)
 		11: return get_random_tile_coord(TILE_COORDS["WALL"]["BOTTOM"], rng)
 		12: return get_random_tile_coord(TILE_COORDS["WALL"]["LEFT"], rng)
 		13: return get_random_tile_coord(TILE_COORDS["WALL"]["RIGHT"], rng)
+
 		14: return TILE_COORDS["WALL"]["TOP_LEFT"][0]
 		15: return TILE_COORDS["WALL"]["TOP_RIGHT"][0]
 		16: return TILE_COORDS["WALL"]["BOTTOM_LEFT"][0]
@@ -93,49 +97,40 @@ func get_tile_coord(tile_type: int, rng: RandomNumberGenerator) -> Vector2i:
 		20: return TILE_COORDS["WALL"]["CORNER_LEFT"][0]
 		21: return TILE_COORDS["WALL"]["CORNER_BOTTOM_LEFT"][0]
 
-
 	push_error("Invalid room tile type: " + str(tile_type))
 	return TILE_COORDS["OUTSIDE"]
 
 
-
-# Generates a room from an NxM integer matrix.
-func generate_room(layout: Array, origin: Vector2i, rng: RandomNumberGenerator) -> void:
-
-	if layout.is_empty():
-		push_error("Room layout cannot be empty.")
-		return
-
-	var height = layout.size()
-
-	if not layout[0] is Array:
-		push_error("Room layout must contain arrays.")
-		return
-
-	var width = layout[0].size()
-
-	if width == 0:
-		push_error("Room layout cannot have empty rows.")
-		return
+# Converts an abstract room layout into exact atlas coordinates.
+# The returned array is stored in the Room object.
+func resolve_layout(
+	layout: Array,
+	rng: RandomNumberGenerator
+) -> Array:
+	var resolved_layout: Array = []
 
 	for row in layout:
-		if not row is Array or row.size() != width:
-			push_error("All rows must have the same number of columns.")
-			return
+		var resolved_row: Array = []
 
-	for row in layout:
 		for tile_type in row:
-			if tile_type < 0 or tile_type > 21:
-				push_error("Invalid room tile type: " + str(tile_type))
-				return
+			resolved_row.append(
+				get_tile_coord(tile_type, rng)
+			)
 
-	# Do NOT clear here. The parent clears the layer once.
+		resolved_layout.append(resolved_row)
 
-	for y in range(height):
-		for x in range(width):
+	return resolved_layout
 
-			var tile_type: int = layout[y][x]
-			var atlas_coord = get_tile_coord(tile_type, rng)
+
+# Renders a room using already-selected atlas coordinates.
+# This function does not use randomness.
+func render_room(
+	layout: Array,
+	origin: Vector2i
+) -> void:
+	for y in range(layout.size()):
+		for x in range(layout[y].size()):
+			var atlas_coord: Vector2i = layout[y][x]
 
 			set_cell(
 				origin + Vector2i(x, y),
