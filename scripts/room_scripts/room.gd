@@ -62,11 +62,9 @@ const TILE_COORDS = {
 	}
 }
 
-
 # Returns a random atlas coordinate from a list.
 func get_random_tile_coord(coords: Array, rng: RandomNumberGenerator) -> Vector2i:
 	return coords[rng.randi_range(0, coords.size() - 1)]
-
 
 # randomly chooses a room tile type from its atlas coordinate.
 func get_tile_coord( tile_type: int, rng: RandomNumberGenerator) -> Vector2i:

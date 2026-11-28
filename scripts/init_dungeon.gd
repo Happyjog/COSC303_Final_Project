@@ -1,4 +1,3 @@
-
 extends Node2D
 
 var dungeon_seed: int = 0
@@ -6,11 +5,9 @@ var dungeon_seed: int = 0
 enum RoomType { START, BASIC, END, FIGHT }
 enum Direction { NORTH, EAST, SOUTH, WEST }
 
-const EXTRA_CONNECTION_CHANCE := 0.15
-const ROOM_WIDTH := 16
-const ROOM_HEIGHT := 12
-const ROOM_ORIGIN := Vector2i(-8, -6)
+const EXTRA_CONNECTION_CHANCE := 0.6
 
+static var current_room_vector: Vector2i
 
 class Room:
 	var type: int
@@ -29,10 +26,9 @@ class Room:
 		objects = {}
 		
 
-# --------------------------------------------------
-# Direction helpers
-# --------------------------------------------------
-
+#--------------------------------------------------
+#Direction helpers
+#-------------------------------------------------
 func get_neighbor_offset(direction: int) -> Vector2i:
 	match direction:
 		Direction.NORTH:
@@ -45,7 +41,6 @@ func get_neighbor_offset(direction: int) -> Vector2i:
 			return Vector2i(0, -1)
 
 	return Vector2i.ZERO
-
 
 func get_opposite_direction(direction: int) -> int:
 	match direction:
@@ -61,6 +56,7 @@ func get_opposite_direction(direction: int) -> int:
 	return -1
 
 
+
 func connect_rooms(room_a: Room, room_b: Room, direction: int) -> void:
 	var opposite := get_opposite_direction(direction)
 
@@ -70,11 +66,9 @@ func connect_rooms(room_a: Room, room_b: Room, direction: int) -> void:
 	if not room_b.connections.has(opposite):
 		room_b.connections.append(opposite)
 
-
 # --------------------------------------------------
 # Room generation
 # --------------------------------------------------
-
 func generate_room(room_type: int, paths: Array) -> Array:
 	var room_map := [
 		[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
@@ -95,16 +89,22 @@ func generate_room(room_type: int, paths: Array) -> Array:
 	for direction in paths:
 		match direction:
 			Direction.NORTH:
-				room_map[1][7] = 1
-				room_map[2][7] = 19
-				room_map[2][8] = 4
-				room_map[0][7] = 5
-				room_map[0][8] = 18
-
+				room_map[2][7] = 1
+				room_map[2][8] = 1
+				
+				room_map[1][7] = 4
+				room_map[1][8] = 5
+				
+				room_map[0][6] = 14
+				room_map[0][7] = 4
+				room_map[0][8] = 5
+				room_map[0][9] = 13
+				
 			Direction.EAST:
 				room_map[5][14] = 1
 				room_map[6][14] = 1
-				room_map[4][15] = 21
+				
+				room_map[4][15] = 10
 				room_map[5][15] = 2
 				room_map[6][15] = 3
 				room_map[7][15] = 20
@@ -112,6 +112,7 @@ func generate_room(room_type: int, paths: Array) -> Array:
 			Direction.SOUTH:
 				room_map[10][7] = 1
 				room_map[10][8] = 1
+				
 				room_map[11][6] = 18
 				room_map[11][7] = 4
 				room_map[11][8] = 5
@@ -120,7 +121,8 @@ func generate_room(room_type: int, paths: Array) -> Array:
 			Direction.WEST:
 				room_map[5][1] = 1
 				room_map[6][1] = 1
-				room_map[4][0] = 20
+				
+				room_map[4][0] = 10
 				room_map[5][0] = 2
 				room_map[6][0] = 3
 				room_map[7][0] = 18
@@ -139,16 +141,8 @@ func generate_room(room_type: int, paths: Array) -> Array:
 	return room_map
 
 
-# --------------------------------------------------
-# Dungeon path generation
-# --------------------------------------------------
-
-func generate_paths(
-	dungeon: Array,
-	rows: int,
-	cols: int,
-	rng: RandomNumberGenerator
-) -> void:
+#Dungeon path generation
+func generate_paths( dungeon: Array, rows: int, cols: int, rng: RandomNumberGenerator ) -> void:
 	var visited := {}
 	var stack: Array[Vector2i] = []
 	var start := Vector2i.ZERO
@@ -205,6 +199,7 @@ func generate_paths(
 	for r in range(rows):
 		for c in range(cols):
 			var current_room: Room = dungeon[r][c]
+			#if current_room.type == RoomType.FIGHT: pass
 
 			if c + 1 < cols:
 				if not current_room.connections.has(Direction.EAST):
@@ -225,25 +220,21 @@ func generate_paths(
 						)
 
 
-# --------------------------------------------------
-# Dungeon matrix generation
-# --------------------------------------------------
-
+#--------------------------------------------------
+#Dungeon matrix generation
+#-------------------------------------------------
 func generate_dungeon_matrix( rows: int, cols: int, room_map: Dictionary, rng: RandomNumberGenerator) -> Array:
 	var dungeon: Array = []
 
 	# Create rooms.
 	for r in range(rows):
 		var row: Array = []
-
 		for c in range(cols):
 			var room_type: int = room_map.get(
 				Vector2i(r, c),
 				RoomType.BASIC
 			)
-
 			row.append(Room.new(room_type))
-
 		dungeon.append(row)
 
 	# Generate connections.
@@ -274,40 +265,56 @@ func generate_dungeon_matrix( rows: int, cols: int, room_map: Dictionary, rng: R
 	return dungeon
 
 
-# --------------------------------------------------
-# Dungeon rendering
-# --------------------------------------------------
+#--------------------------------------------------
+#dungeon rendering
+#--------------------------------------------------
+func load_room( dungeon: Array, room_position: Vector2i ) -> void:
+	var row: int = room_position.x
+	var col: int = room_position.y
 
+	# Check that the requested room exists.
+	if row < 0 or row >= dungeon.size():
+		push_error("Invalid room row: " + str(row))
+		return
 
-func render_dungeon(dungeon: Array) -> void:
+	if col < 0 or col >= dungeon[row].size():
+		push_error("Invalid room column: " + str(col))
+		return
+
+	# Get the requested room from the dungeon array.
+	var room: Room = dungeon[row][col]
+
+	# Clear the currently displayed room.
 	$Room.clear()
 	$Room/RoomObjects.clear()
 
-	for r in range(dungeon.size()):
-		for c in range(dungeon[r].size()):
-			var room: Room = dungeon[r][c]
+	# Render the new room at the same fixed position.
+	$Room.render_room(
+		room.array,
+		Vector2i.ZERO
+	)
 
-			var origin := ROOM_ORIGIN + Vector2i(
-				c * ROOM_WIDTH,
-				r * ROOM_HEIGHT
-			)
+	$Room/RoomObjects.render_objects(
+		room.objects,
+		Vector2i.ZERO
+	)
 
-			# Render stored room tiles.
-			$Room.render_room(
-				room.array,
-				origin
-			)
+	print("Loaded room: ", room_position)
 
-			# Render stored decorative objects.
-			$Room/RoomObjects.render_objects(
-				room.objects,
-				origin
-			)
+func load_room_direction ( dungeon: Array, direction : Direction ) -> void:
+	var direction_correction: Vector2i
+	match direction:
+		Direction.NORTH:	direction_correction = Vector2i(0,-1)
+		Direction.EAST:		direction_correction = Vector2i(1,0)
+		Direction.SOUTH:	direction_correction = Vector2i(0,1)
+		Direction.WEST:		direction_correction = Vector2i(-1,0)
+		
+	current_room_vector += direction_correction
+	load_room(dungeon, current_room_vector)
 
-# --------------------------------------------------
-# Dungeon initialization
-# --------------------------------------------------
-
+#--------------------------------------------------
+#main initialization
+#--------------------------------------------------
 func _ready() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = dungeon_seed
@@ -322,16 +329,17 @@ func _ready() -> void:
 	}
 
 	var dungeon := generate_dungeon_matrix(
-		5,
-		5,
+		10,
+		10,
 		room_map,
 		rng
 	)
-
-	render_dungeon(dungeon)
+	
+	load_room(dungeon, Vector2i(5,5))
 
 	print("Dungeon generated successfully!")
 
+		
 	for r in range(dungeon.size()):
 		for c in range(dungeon[r].size()):
 			var room: Room = dungeon[r][c]
@@ -341,3 +349,4 @@ func _ready() -> void:
 				"Type: ", room.type,
 				" Connections: ", room.connections
 			)
+	

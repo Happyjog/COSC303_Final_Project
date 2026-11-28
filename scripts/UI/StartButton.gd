@@ -2,8 +2,10 @@ extends Button
 
 const mainScenePath = "res://main.tscn"
 
+@onready var button_sound: AudioStreamPlayer = $ButtonSound
 
 func _on_start_button_press() -> void: #load main scene and pass the seed
+	button_sound.play()
 	var seed_value = $"../TextureRect/SeedInput".get_seed()
 
 	var main_scene = load(mainScenePath).instantiate()
@@ -18,4 +20,4 @@ func _on_start_button_press() -> void: #load main scene and pass the seed
 # Called when the node enters the scene tree for the first time.
 func _ready() -> void:
 	pressed.connect(_on_start_button_press)
-	pass # Replace with function body.
+	pass

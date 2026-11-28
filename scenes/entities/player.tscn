@@ -1,18 +1,18 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://7tq8kl5k3vc7"]
 
-[ext_resource type="Script" path="res://scripts/entity_scripts/player_movement.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/2D Pixel Dungeon Asset Pack/Character_animation/priests_idle/priest1/v1/priest1_v1_1.png" id="2"]
+[ext_resource type="Script" uid="uid://cexei33kgtmi1" path="res://scripts/entity_scripts/player_movement.gd" id="1"]
+[ext_resource type="Texture2D" uid="uid://cen741ptcwcpk" path="res://assets/2D Pixel Dungeon Asset Pack/Character_animation/priests_idle/priest1/v1/priest1_v1_1.png" id="2"]
 
 [sub_resource type="CircleShape2D" id="Body"]
 radius = 5.0
 
-[node name="Player" type="CharacterBody2D"]
-motion_mode = 1
+[node name="Player" type="CharacterBody2D" unique_id=2024079820]
 texture_filter = 1
+motion_mode = 1
 script = ExtResource("1")
 
-[node name="Sprite" type="Sprite2D" parent="."]
+[node name="Sprite" type="Sprite2D" parent="." unique_id=1823031046]
 texture = ExtResource("2")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1831425713]
 shape = SubResource("Body")

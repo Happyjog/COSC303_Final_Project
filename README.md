@@ -33,6 +33,8 @@ g++ main.cpp Dungeon.cpp Entity.cpp Item.cpp presets.cpp -o game
 | 11/10 | 1			| Worked on the script for the generation of rooms ||
 | 11/15 | 3			| Made the bulk of the map generation algorithm, rewrote some of the texture placement rng | This is where we changed aspect ratio to 4:3 |
 | 11/27 | 2			| Designed the start screen, and universal seed generation | |
+| 11/28 | 1.5		| Worked more on the seed generation so that randomly generated things are stored permanetley, and added more texture tiles | |
+| 11/28 | 4			| Sound, collision, more texture tiles and their mirrors, start screen UI polishing | |
 
 ### Jouji
 | Date  | Time(hrs) | Description                          | Notes/Link |
