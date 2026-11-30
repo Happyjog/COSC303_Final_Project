@@ -35,7 +35,8 @@ g++ main.cpp Dungeon.cpp Entity.cpp Item.cpp presets.cpp -o game
 | 11/27 | 2			| Designed the start screen, and universal seed generation | |
 | 11/28 | 1.5		| Worked more on the seed generation so that randomly generated things are stored permanetley, and added more texture tiles | |
 | 11/28 | 4			| Sound, collision, more texture tiles and their mirrors, start screen UI polishing | |
-| 11/29 | 2			| Creating more room variations and rules for generation, as well as making the code to play some custom music during the game | more time was spend making the music and makign some final asthetic edits but this time spent was not logged|
+| 11/29 | 2			| Creating more room variations and rules for generation, as well as making the code to play some custom music during the game | more time was spend making the music and making some final asthetic edits but this time spent was not logged|
+| 11/29 | 2 		| Added the BFS Algorithm to search for the best path between rooms, did some finalizing and polishing, fixed collision issues | |
 
 ### Jouji
 | Date  | Time(hrs) | Description                          | Notes/Link |

@@ -26,111 +26,121 @@ class Room:
 		objects = {}
 
 #BFS search algorithm to find the fastest route to the exit, and returns the first move to be made or -1 if the player is already in the end 
-func get_fastest_direction_to_end( dungeon: Array, start_position: Vector2i ) -> int:
+func bfs_search( dungeon: Array, start_position: Vector2i, target_position: Vector2i ) -> Array[Vector2i]:
+
 	var rows: int = dungeon.size()
 
 	if rows == 0:
-		return -1
-
+		return []
+	
 	var cols: int = dungeon[0].size()
 
-	# Find the END room.
-	var end_position := Vector2i(-1, -1)
+	# Check that both positions are inside the dungeon.
+	if not is_valid_room_position(start_position, rows, cols):
+		return []
 
-	for r in range(rows):
-		for c in range(cols):
-			var room: Room = dungeon[r][c]
+	if not is_valid_room_position(target_position, rows, cols):
+		return []
 
-			if room.type == RoomType.END:
-				end_position = Vector2i(r, c)
-				break
+	if start_position == target_position:
+		return [start_position]
 
-		if end_position != Vector2i(-1, -1):
-			break
-
-	if end_position == Vector2i(-1, -1):
-		push_error("No END room found!")
-		return -1
-
-	# Already at the end.
-	if start_position == end_position:
-		return -1
-
-	# BFS queue.
 	var queue: Array[Vector2i] = []
-	var queue_index := 0
+	var queue_index: int = 0
 
-	# Stores the previous room visited for each position.
+	#stores the room we came from for each visited room
 	var parent: Dictionary = {}
 
 	queue.append(start_position)
-
-	# Mark the starting room as visited.
 	parent[start_position] = start_position
-
-	var found_end := false
 
 	# BFS traversal.
 	while queue_index < queue.size():
-
-		var current: Vector2i = queue[queue_index]
+		var current_position: Vector2i = queue[queue_index]
 		queue_index += 1
 
-		# Stop once the end room is reached.
-		if current == end_position:
-			found_end = true
+		if current_position == target_position:
 			break
 
-		var current_room: Room = dungeon[current.x][current.y]
+		var current_room: Room = dungeon[current_position.x][current_position.y]
 
-		# Explore connected rooms.
+		# Explore all connected rooms.
 		for direction in current_room.connections:
 
-			var neighbor: Vector2i = (
-				current + get_neighbor_offset(direction)
+			var neighbor_position: Vector2i = (
+				current_position + get_neighbor_offset(direction)
 			)
 
-			# Check dungeon boundaries.
-			if neighbor.x < 0 or neighbor.x >= rows:
+			if not is_valid_room_position(neighbor_position, rows, cols):
 				continue
 
-			if neighbor.y < 0 or neighbor.y >= cols:
+			# Skip rooms that have already been visited.
+			if parent.has(neighbor_position):
 				continue
 
-			# Skip already visited rooms.
-			if parent.has(neighbor):
-				continue
+			parent[neighbor_position] = current_position
+			queue.append(neighbor_position)
 
-			# Record how we reached this room.
-			parent[neighbor] = current
+	# If the target was never visited, there is no path.
+	if not parent.has(target_position):
+		return []
 
-			queue.append(neighbor)
-
-	if not found_end:
-		print("No route to the END room found.")
-		return -1
-
-	# Reconstruct the shortest path backwards.
+	# Reconstruct the path from target back to start.
 	var path: Array[Vector2i] = []
-	var current_position := end_position
+	var current_position: Vector2i = target_position
 
 	while current_position != start_position:
 		path.push_front(current_position)
-
 		current_position = parent[current_position]
 
-	# The first room in the path is the next room to enter.
-	var next_position: Vector2i = path[0]
+	path.push_front(start_position)
 
-	# Convert the next position into a direction.
+	return path
+	
+#using bfs_search 
+func get_fastest_direction_to_end( dungeon: Array, start_position: Vector2i ) -> int:
+
+	var rows = dungeon.size()
+	var cols = dungeon[0].size()
+
+	if not is_valid_room_position(start_position, rows, cols):
+		return -1
+
+	#Find the END room
+	var end_position: Vector2i = Vector2i(-1, -1)
+	for r in range(rows):
+		for c in range(cols):
+			var room: Room = dungeon[r][c]
+			if room.type == RoomType.END:
+				end_position = Vector2i(r, c)
+				break
+		if end_position != Vector2i(-1, -1):
+			break
+	if end_position == Vector2i(-1, -1):
+		return -1
+
+	var path = bfs_search(dungeon, current_room_vector, end_position)
+
+	#the first room after the current room is our next destination
+	var next_position: Vector2i = path[1]
+
+	#convert the next room's position into a direction
 	for direction in range(4):
 
-		if start_position + get_neighbor_offset(direction) == next_position:
+		if ( start_position + get_neighbor_offset(direction) == next_position ):
 			return direction
 
 	return -1
 
 #Direction helpers
+func is_valid_room_position( position: Vector2i, rows: int, cols: int ) -> bool:
+	return (
+		position.x >= 0
+		and position.x < rows
+		and position.y >= 0
+		and position.y < cols
+	)
+
 func get_neighbor_offset(direction: int) -> Vector2i:
 	match direction:
 		Direction.NORTH:
@@ -167,9 +177,7 @@ func connect_rooms(room_a: Room, room_b: Room, direction: int) -> void:
 	if not room_b.connections.has(opposite):
 		room_b.connections.append(opposite)
 
-# --------------------------------------------------
 # Room generation
-# --------------------------------------------------
 func generate_room(room_type: int, paths: Array) -> Array:
 	var room_map := [
 		[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
@@ -228,8 +236,7 @@ func generate_room(room_type: int, paths: Array) -> Array:
 				room_map[6][0] = 3
 				room_map[7][0] = 18
 
-	# Room-specific modifications.
-	# Room-specific layouts.
+	#Room-specific layouts
 	match room_type:
 		RoomType.BASIC:
 			pass
@@ -240,9 +247,6 @@ func generate_room(room_type: int, paths: Array) -> Array:
 				room_map[5][x] = 2
 				room_map[8][x] = 10
 				room_map[9][x] = 2
-
-		RoomType.END:	# Create a special central chamber.
-			pass
 
 		RoomType.FIGHT:
 			# Create four stone pillars in the arena.
@@ -372,9 +376,7 @@ func generate_paths( dungeon: Array, rows: int, cols: int, rng: RandomNumberGene
 							Direction.SOUTH
 						)
 
-#--------------------------------------------------
 #Dungeon matrix generation
-#-------------------------------------------------
 func generate_dungeon_matrix( rows: int, cols: int, room_map: Dictionary, rng: RandomNumberGenerator) -> Array:
 	var dungeon: Array = []
 
@@ -416,10 +418,7 @@ func generate_dungeon_matrix( rows: int, cols: int, room_map: Dictionary, rng: R
 			)
 	return dungeon
 
-
-#--------------------------------------------------
 #dungeon rendering
-#--------------------------------------------------
 func load_room( dungeon: Array, room_position: Vector2i ) -> void:
 	var row: int = room_position.x
 	var col: int = room_position.y
@@ -453,40 +452,63 @@ func load_room( dungeon: Array, room_position: Vector2i ) -> void:
 
 	print("Loaded room: ", room_position)
 
-func load_room_direction ( dungeon: Array, direction: Direction ) -> void:
-	var direction_correction: Vector2i
-	match direction:
-		Direction.NORTH:	direction_correction = Vector2i(0,-1)
-		Direction.EAST:		direction_correction = Vector2i(1,0)
-		Direction.SOUTH:	direction_correction = Vector2i(0,1)
-		Direction.WEST:		direction_correction = Vector2i(-1,0)
+func load_room_direction( dungeon: Array, direction: int ) -> void:
+
+	var direction_offset = get_neighbor_offset(direction)
+
+	var next_room_position = (
+		current_room_vector + direction_offset
+	)
+
+	# Check that the destination exists.
+	if not is_valid_room_position(
+		next_room_position,
+		dungeon.size(),
+		dungeon[0].size()
+	):
+		return
+
+	# Make sure the current room has a connection
+	# in the requested direction.
+	var current_room: Room = dungeon[current_room_vector.x][current_room_vector.y]
+
+	if not current_room.connections.has(direction):
+		return
 		
-	current_room_vector += direction_correction
+	current_room_vector = next_room_position
 	load_room(dungeon, current_room_vector)
+	
+func place_rooms( rows: int, cols: int, rng: RandomNumberGenerator ) -> Dictionary:
 
-func place_rooms(rows: int, cols: int, rng: RandomNumberGenerator) -> Dictionary:
-	var room_map := {}
-
-	#create every possible grid position
+	var room_map: Dictionary = {}
 	var available_positions: Array[Vector2i] = []
 
+
+	#create a list of every available room position
 	for r in range(rows):
 		for c in range(cols):
 			available_positions.append(Vector2i(r, c))
 
-	#pick a random starting room
-	var start_position: Vector2i = available_positions[
-		rng.randi_range(0, available_positions.size() - 1)
-	]
+	#START ROOM
+
+	var start_index := rng.randi_range(
+		0,
+		available_positions.size() - 1
+	)
+
+	var start_position: Vector2i = available_positions.pop_at(
+		start_index
+	)
 
 	room_map[start_position] = RoomType.START
-	available_positions.erase(start_position)
 
-	#pick a finish room at least 8 grid steps away
+	#FINISH ROOM
 	var finish_candidates: Array[Vector2i] = []
 
+	# Find positions at least 8 Manhattan distance away.
 	for position in available_positions:
-		var distance: int = (
+
+		var distance = (
 			abs(position.x - start_position.x)
 			+ abs(position.y - start_position.y)
 		)
@@ -494,43 +516,70 @@ func place_rooms(rows: int, cols: int, rng: RandomNumberGenerator) -> Dictionary
 		if distance >= 8:
 			finish_candidates.append(position)
 
+	#if no position is 8 spaces away, use the farthest available positions instead.
+	if finish_candidates.is_empty():
+
+		var greatest_distance := -1
+
+		for position in available_positions:
+
+			var distance = (
+				abs(position.x - start_position.x)
+				+ abs(position.y - start_position.y)
+			)
+
+			if distance > greatest_distance:
+				greatest_distance = distance
+				finish_candidates.clear()
+
+			if distance == greatest_distance:
+				finish_candidates.append(position)
+
+	#choose a random finish position.
+	var finish_index := rng.randi_range(
+		0,
+		finish_candidates.size() - 1
+	)
+
 	var finish_position: Vector2i = finish_candidates[
-		rng.randi_range(0, finish_candidates.size() - 1)
+		finish_index
 	]
 
 	room_map[finish_position] = RoomType.END
 	available_positions.erase(finish_position)
 
-	# Randomly place the treasure room.
-	var treasure_position: Vector2i = available_positions[
-		rng.randi_range(0, available_positions.size() - 1)
-	]
+	# TREASURE ROOM
+	var treasure_index := rng.randi_range(
+		0,
+		available_positions.size() - 1
+	)
+
+	var treasure_position: Vector2i = available_positions.pop_at(
+		treasure_index
+	)
 
 	room_map[treasure_position] = RoomType.TREASURE
-	available_positions.erase(treasure_position)
 
-	# Randomly place two fight rooms.
+	# FIGHT ROOMS
 	for i in range(2):
-		var fight_position: Vector2i = available_positions[
-			rng.randi_range(0, available_positions.size() - 1)
-		]
-
+		var fight_index := rng.randi_range(
+			0,
+			available_positions.size() - 1
+		)
+		var fight_position: Vector2i = available_positions.pop_at(
+			fight_index
+		)
 		room_map[fight_position] = RoomType.FIGHT
-		available_positions.erase(fight_position)
-		
 	return room_map
 
-
-#--------------------------------------------------
 #main initialization
-#--------------------------------------------------
 func _ready() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = dungeon_seed
 
 	print("Dungeon seed: ", rng.seed)
 
-	var rows := 3
+	var rows := 10
 	var cols := 10
 
 	var room_map = place_rooms(rows, cols, rng)
@@ -554,6 +603,7 @@ func _ready() -> void:
 	#Start the player in the randomized start room
 	current_room_vector = start_pos
 	load_room(dungeon, start_pos)
+	$BgMuisc.play()
 
 	print("Dungeon generated successfully!")
 
