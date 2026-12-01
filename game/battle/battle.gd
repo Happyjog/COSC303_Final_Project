@@ -10,6 +10,9 @@ var inventory
 var busy := false
 var inventory_open := false
 
+# Description: Connect the battle buttons to their action and exit handlers.
+# Input: Battle buttons
+# Output: Signal connections
 func _ready() -> void:
 	%Attack.pressed.connect(_take_turn.bind("Attack"))
 	%Potion.pressed.connect(_take_turn.bind("Health Potion"))
@@ -17,6 +20,9 @@ func _ready() -> void:
 	%Stake.pressed.connect(_take_turn.bind("Wooden Stake"))
 	$Backdrop/EndBattle.pressed.connect(_leave)
 
+# Description: Use player_stats, encounter, and bag to initialize and display a battle.
+# Input: Player stats, enemy, and inventory
+# Output: Initialized battle screen
 func begin(player_stats: EntityData, encounter: DungeonEnemy, bag) -> void:
 	hero = player_stats
 	opponent = encounter
@@ -34,11 +40,17 @@ func begin(player_stats: EntityData, encounter: DungeonEnemy, bag) -> void:
 	_refresh()
 	%Attack.grab_focus()
 
+# Description: Record whether the inventory is opened and refresh the active battle controls.
+# Input: Whether the inventory is open
+# Output: Refreshed battle controls
 func set_inventory_open(opened: bool) -> void:
 	inventory_open = opened
 	if visible and hero:
 		_refresh()
 
+# Description: Update HP, item counts, action availability, and the battle result message.
+# Input: Combat stats, item counts, and battle state
+# Output: Updated labels, buttons, and result message
 func _refresh() -> void:
 	var over := hero.health == 0 or enemy.health == 0
 	var locked := busy or inventory_open or over
@@ -55,10 +67,16 @@ func _refresh() -> void:
 	if over and not busy:
 		%Message.text = "You were defeated." if hero.health == 0 else "%s defeated!" % opponent.display_name
 
+# Description: Emit finished when the player can leave the battle screen.
+# Input: Battle lock state
+# Output: finished signal if leaving is allowed
 func _leave() -> void:
 	if not busy and not inventory_open:
 		finished.emit()
 
+# Description: Resolve the chosen action and any enemy reply, updating HP, inventory, and the UI.
+# Input: Selected action and current combat state
+# Output: Updated HP, inventory, and interface
 func _take_turn(action: String) -> void:
 	if busy or inventory_open or hero.health == 0 or enemy.health == 0:
 		return
@@ -86,6 +104,7 @@ func _take_turn(action: String) -> void:
 				damage *= inventory.STAKE_BOSS_MULTIPLIER
 			message = "Wooden Stake hits for %d." % damage
 		elif randf() < 0.10:
+			# Only the basic attack can crit. Bombs and stakes use fixed damage.
 			damage *= 2
 			message = "Critical hit for %d!" % damage
 		await _strike($Backdrop/Player, $Backdrop/Skeleton, enemy, damage, message, action)
@@ -102,6 +121,9 @@ func _take_turn(action: String) -> void:
 	busy = false
 	_refresh()
 
+# Description: Play the slash animation with a direction and palette based on attacker.
+# Input: Attacker node
+# Output: Animated slash
 func _play_slash(attacker: Control) -> void:
 	var slash: ColorRect = $Backdrop/Slash
 	var screen_size: Vector2 = $Backdrop.size
@@ -110,6 +132,7 @@ func _play_slash(attacker: Control) -> void:
 	slash.pivot_offset = slash.size * 0.5
 	slash.position = screen_size * 0.5 - slash.pivot_offset
 	var player_attack := attacker == $Backdrop/Player
+	# Rotate the arc half a turn for enemy attacks so the sweep faces the player.
 	slash.rotation_degrees = 45.0 if player_attack else 225.0
 	var material := slash.material as ShaderMaterial
 	material.set_shader_parameter("edge_color", null if player_attack else Color(1.0, 0.12, 0.18))
@@ -120,6 +143,9 @@ func _play_slash(attacker: Control) -> void:
 	sweep.tween_property(material, "shader_parameter/progress", 1.0, 0.30)
 	sweep.tween_callback(slash.hide)
 
+# Description: Animate the stake from start to impact and back.
+# Input: Start and impact coordinates
+# Output: Animated stake thrust
 func _play_stake_thrust(start: Vector2, impact: Vector2) -> void:
 	var stake: Node2D = $Backdrop/StakeThrust
 	stake.position = start
@@ -130,15 +156,22 @@ func _play_stake_thrust(start: Vector2, impact: Vector2) -> void:
 	thrust.tween_property(stake, "position", start, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	thrust.tween_callback(stake.hide)
 
+# Description: Animate a bomb burst over the enemy sprite.
+# Input: Enemy sprite and explosion material
+# Output: Animated blast
 func _play_explosion() -> void:
 	var blast: ColorRect = $Backdrop/Skeleton/Explosion
 	var material := blast.material as ShaderMaterial
 	material.set_shader_parameter("progress", 0.0)
 	blast.show()
 	var burst := create_tween()
+	# The shader uses this value to grow the blast and clear its center.
 	burst.tween_property(material, "shader_parameter/progress", 1.0, 0.32)
 	burst.tween_callback(blast.hide)
 
+# Description: Animate attacker and victim, apply damage to target, and display message at impact using the chosen action's effect.
+# Input: Attacker and victim nodes, target stats, damage, message, and action
+# Output: Updated target HP and played hit animation
 func _strike(attacker: Control, victim: TextureRect, target: EntityData, damage: int, message: String, action: String = "Attack") -> void:
 	var origin := attacker.position
 	var resting := victim.position

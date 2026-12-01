@@ -1,0 +1,17 @@
+[gd_scene format=3 uid="uid://b8vsd7vmw7nch"]
+
+[ext_resource type="Texture2D" uid="uid://1x85kc5k0r1j" path="res://assets/2D Pixel Dungeon Asset Pack/Character_animation/monsters_idle/skeleton1/v1/skeleton_v1_1.png" id="1"]
+[ext_resource type="Script" path="res://game/actors/dungeon_enemy.gd" id="2_skeleton"]
+
+[sub_resource type="CircleShape2D" id="Body"]
+radius = 5.0
+
+[node name="StaticEnemy" type="StaticBody2D" unique_id=420682259 groups=["skeletons"]]
+texture_filter = 1
+script = ExtResource("2_skeleton")
+
+[node name="Sprite" type="Sprite2D" parent="." unique_id=430134690]
+texture = ExtResource("1")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1094323067]
+shape = SubResource("Body")

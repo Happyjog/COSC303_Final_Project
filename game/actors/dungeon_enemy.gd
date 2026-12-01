@@ -9,6 +9,9 @@ var regeneration := 0
 
 var stats := EntityData.new(75, 15)
 
+# Description: Use the configured enemy kind to set its sprite, combat stats, and regeneration.
+# Input: Configured enemy kind
+# Output: Sprite, stats, and regeneration settings
 func _ready() -> void:
 	match kind:
 		Kind.BLUE_SKELETON:

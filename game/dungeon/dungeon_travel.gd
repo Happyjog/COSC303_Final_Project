@@ -2,11 +2,12 @@ extends Node
 
 const Generator = preload("res://scripts/init_dungeon.gd")
 const Direction = Generator.Direction
-const ENEMY_SCENE := preload("res://scenes/entities/static_enemy.tscn")
-const ITEM_SCENE := preload("res://scenes/entities/item_pickup.tscn")
+const ENEMY_SCENE := preload("res://game/actors/dungeon_enemy.tscn")
+const ITEM_SCENE := preload("res://game/items/item_pickup.tscn")
 const STAKE_DROP_CHANCE := 0.10
 
 var rooms: Array
+var exit_room := Vector2i(-1, -1)
 var room_items: Dictionary
 var transitioning := false
 @onready var player: CharacterBody2D = get_parent().get_parent()
@@ -14,10 +15,17 @@ var transitioning := false
 @onready var tiles := dungeon.get_node_or_null("Room") as TileMapLayer
 @onready var curtain: ColorRect = $"../RoomFade/Curtain"
 
+# Description: Schedule room preparation when the player belongs to a generated dungeon.
+# Input: Parent dungeon node
+# Output: Deferred room setup
 func _ready() -> void:
 	if dungeon is Generator:
+		# The parent dungeon finishes its own setup after the player is ready.
 		_prepare_rooms.call_deferred()
 
+# Description: Recreate the seeded room matrix and fill it with encounter and item plans.
+# Input: Dungeon seed
+# Output: Room matrix and encounter plans
 func _prepare_rooms() -> void:
 	# The generator's matrix is local to its startup routine. Replay its seed for travel.
 	var rng := RandomNumberGenerator.new()
@@ -27,11 +35,17 @@ func _prepare_rooms() -> void:
 	for row in rooms:
 		for room in row:
 			_populate_room(room, rng)
+	# Plan loot after enemies so pickups can avoid occupied tiles.
 	for row in rooms.size():
 		for column in rooms[row].size():
+			if rooms[row][column].type == Generator.RoomType.END:
+				exit_room = Vector2i(row, column)
 			room_items[Vector2i(row, column)] = _plan_items(rooms[row][column], rng)
 	_update_encounters()
 
+# Description: Use the seeded rng to add enemy records to room.
+# Input: Room and seeded random generator
+# Output: Enemy records added to the room
 func _populate_room(room: Generator.Room, rng: RandomNumberGenerator) -> void:
 	if room.type in [Generator.RoomType.START, Generator.RoomType.TREASURE]:
 		return
@@ -44,6 +58,9 @@ func _populate_room(room: Generator.Room, rng: RandomNumberGenerator) -> void:
 		var cell: Vector2i = cells.pop_at(rng.randi_range(0, cells.size() - 1))
 		room.entities.append({"kind": kind, "cell": cell, "stats": null})
 
+# Description: Return the undecorated interior floor cells of room for spawn placement.
+# Input: Room tiles and decorations
+# Output: Array of eligible floor cells
 func _interior_floor(room: Generator.Room) -> Array[Vector2i]:
 	# Keep doorways and decorated tiles clear.
 	var cells: Array[Vector2i] = []
@@ -54,11 +71,14 @@ func _interior_floor(room: Generator.Room) -> Array[Vector2i]:
 				cells.append(cell)
 	return cells
 
+# Description: Use room and the seeded rng to return pickup records with positions and collection state.
+# Input: Room and seeded random generator
+# Output: Array of pickup records
 func _plan_items(room: Generator.Room, rng: RandomNumberGenerator) -> Array[Dictionary]:
 	var names: Array[String] = []
 	match room.type:
 		Generator.RoomType.START:
-			names = ["Health Potion"]
+			names = ["Health Potion", "Magic Compass"]
 		Generator.RoomType.TREASURE:
 			names = ["Bomb"]
 			if rng.randf() < STAKE_DROP_CHANCE:
@@ -71,6 +91,7 @@ func _plan_items(room: Generator.Room, rng: RandomNumberGenerator) -> Array[Dict
 	var cells := _interior_floor(room)
 	for enemy in room.entities:
 		cells.erase(enemy.cell)
+	# Exclude the player's starting tile so a pickup requires stepping onto it.
 	cells.erase(tiles.local_to_map(tiles.to_local(player.global_position)))
 	var entries: Array[Dictionary] = []
 	for index in mini(names.size(), cells.size()):
@@ -78,10 +99,14 @@ func _plan_items(room: Generator.Room, rng: RandomNumberGenerator) -> Array[Dict
 		entries.append({"item": names[index], "cell": cell, "collected": false})
 	return entries
 
+# Description: Replace the active room's pickups and enemies and refresh the compass.
+# Input: Current room and saved encounter state
+# Output: Active pickups, enemies, and compass arrow
 func _update_encounters() -> void:
 	var room_position := Generator.current_room_vector
 	var room: Generator.Room = rooms[room_position.x][room_position.y]
 	_load_items(room_items[room_position])
+	_update_compass()
 	var enemies := $"../RoomEnemies"
 	for old_enemy in enemies.get_children():
 		enemies.remove_child(old_enemy)
@@ -100,6 +125,9 @@ func _update_encounters() -> void:
 		else:
 			entry.stats = enemy.stats
 
+# Description: Create pickups for uncollected entries and connect them to the inventory.
+# Input: Pickup records
+# Output: Pickup nodes wired to the inventory
 func _load_items(entries: Array[Dictionary]) -> void:
 	var items := $"../RoomItems"
 	for old_item in items.get_children():
@@ -111,12 +139,38 @@ func _load_items(entries: Array[Dictionary]) -> void:
 		var pickup := ITEM_SCENE.instantiate()
 		pickup.item_name = entry.item
 		pickup.collected.connect(func(item_name: String) -> void:
+			# Keep collection state in the room plan after the pickup node disappears.
 			entry.collected = true
 			$"../Inventory".add_item(item_name)
+			if item_name == "Magic Compass":
+				_update_compass()
 		)
 		items.add_child(pickup)
 		pickup.global_position = tiles.to_global(tiles.map_to_local(entry.cell))
 
+# Description: Use the current room and exit to position the arrow, if the player has the compass and a route exists.
+# Input: Compass ownership, current room, and exit
+# Output: Positioned arrow or hidden arrow
+func _update_compass() -> void:
+	var arrow: Polygon2D = $"../CompassArrow"
+	arrow.hide()
+	if $"../Inventory".quantities["Magic Compass"] == 0:
+		return
+	var current := Generator.current_room_vector
+	var path: Array[Vector2i] = dungeon.bfs_search(rooms, current, exit_room)
+	# BFS returns an empty path if unreachable, or just this room at the exit.
+	if path.size() < 2:
+		return
+	# The matrix uses (row, column), while the doorway uses (x, y).
+	var step := path[1] - current
+	var heading := Vector2(step.y, step.x)
+	arrow.position = Vector2(128, 96) + heading * Vector2(96, 64)
+	arrow.rotation = heading.angle()
+	arrow.show()
+
+# Description: Check movement and room connections for a doorway crossing. The frame delta is unused.
+# Input: Player position, velocity, and room connections
+# Output: Started transition if a door was crossed
 func _physics_process(_delta: float) -> void:
 	if transitioning or rooms.is_empty() or not player.is_physics_processing():
 		return
@@ -133,9 +187,13 @@ func _physics_process(_delta: float) -> void:
 		elif pos.x >= 224 and player.velocity.x > 0:
 			door = Direction.EAST
 	var current := Generator.current_room_vector
+	# Crossing the edge only counts when the room graph has a door on that side.
 	if rooms[current.x][current.y].connections.has(door):
 		_cross_door(door)
 
+# Description: Fade out, load the room in door direction, and fade in at the opposite entrance.
+# Input: Door direction
+# Output: Loaded room and repositioned player
 func _cross_door(door: int) -> void:
 	transitioning = true
 	player.set_physics_process(false)
@@ -146,6 +204,7 @@ func _cross_door(door: int) -> void:
 	var fade := create_tween()
 	fade.tween_property(curtain, "modulate:a", 1.0, 0.16)
 	await fade.finished
+	# Swap the tiles and encounters while the screen is fully dark.
 	dungeon.load_room_direction(rooms, door)
 	_update_encounters()
 	# Room offsets use (row, column). Enter on the opposite side in (x, y).

@@ -1,9 +1,9 @@
 [gd_scene format=3 uid="uid://7tq8kl5k3vc7"]
 
-[ext_resource type="Script" uid="uid://cexei33kgtmi1" path="res://scripts/entity_scripts/player_movement.gd" id="1"]
+[ext_resource type="Script" uid="uid://cexei33kgtmi1" path="res://game/actors/player_movement.gd" id="1"]
 [ext_resource type="Texture2D" uid="uid://cen741ptcwcpk" path="res://assets/2D Pixel Dungeon Asset Pack/Character_animation/priests_idle/priest1/v1/priest1_v1_1.png" id="2"]
 
-[ext_resource type="PackedScene" path="res://scenes/entities/encounters.tscn" id="3_encounters"]
+[ext_resource type="PackedScene" path="res://game/dungeon/encounters.tscn" id="3_encounters"]
 
 [sub_resource type="CircleShape2D" id="Body"]
 radius = 5.0

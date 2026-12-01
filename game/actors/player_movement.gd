@@ -5,6 +5,9 @@ signal skeleton_touched
 @export var speed: float = 80.0
 var last_enemy: Node2D
 
+# Description: Read movement input and emit skeleton_touched on a new enemy collision. The frame delta is unused.
+# Input: Movement keys and collision results
+# Output: Updated movement, sprite facing, and enemy contact signal
 func _physics_process(_delta: float) -> void:
 	var direction := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
 	var wasd := Vector2(
