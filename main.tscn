@@ -275,6 +275,7 @@ offset_bottom = 59.0
 position = Vector2(128, 96)
 zoom = Vector2(3.375, 3.375)
 
+; Jouji added the playable character to the dungeon scene.
 [node name="Player" parent="." groups=["player"] instance=ExtResource("4_player")]
 position = Vector2(120, 104)
 

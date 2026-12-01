@@ -27,4 +27,7 @@ unique_name_in_owner = true
 [node name="Bomb" type="Label" parent="Panel/Rows"]
 unique_name_in_owner = true
 
+[node name="Stake" type="Label" parent="Panel/Rows"]
+unique_name_in_owner = true
+
 [connection signal="toggled" from="Toggle" to="." method="_on_toggled"]

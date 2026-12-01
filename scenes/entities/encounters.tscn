@@ -1,0 +1,36 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" uid="uid://cqajkg5a568pl" path="res://scripts/entity_scripts/player_demo.gd" id="4"]
+[ext_resource type="PackedScene" uid="uid://brub2gxjf2jh3" path="res://scenes/entities/battle_view.tscn" id="5"]
+[ext_resource type="PackedScene" path="res://scenes/entities/inventory.tscn" id="7"]
+
+[ext_resource type="Script" path="res://scripts/entity_scripts/dungeon_travel.gd" id="8_travel"]
+
+[node name="Encounters" type="Node2D" unique_id=211967119]
+top_level = true
+script = ExtResource("4")
+
+[node name="RoomEnemies" type="Node2D" parent="."]
+
+[node name="Battle" parent="." unique_id=2067445111 instance=ExtResource("5")]
+visible = false
+
+[node name="RoomItems" type="Node2D" parent="."]
+
+[node name="Inventory" parent="." unique_id=307546058 instance=ExtResource("7")]
+
+[node name="Travel" type="Node" parent="."]
+script = ExtResource("8_travel")
+
+[node name="RoomFade" type="CanvasLayer" parent="."]
+layer = 30
+
+[node name="Curtain" type="ColorRect" parent="RoomFade"]
+visible = false
+modulate = Color(1, 1, 1, 0)
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0, 0, 0, 1)
+
+[connection signal="finished" from="Battle" to="." method="_end_battle"]
+[connection signal="opened_changed" from="Inventory" to="." method="_inventory_toggled"]

@@ -1,3 +1,4 @@
+# Each combatant owns its stats so damage carries over when a battle ends early.
 class_name EntityData
 extends RefCounted
 
