@@ -4,7 +4,7 @@ const mainScenePath = "res://main.tscn"
 
 @onready var button_sound: AudioStreamPlayer = $ButtonSound
 
-func _on_start_button_press() -> void: #load main scene and pass the seed
+func _on_start_button_press() -> void: #load main scene, play button sound, and pass seed for rng
 	button_sound.play()
 	var seed_value = $"../TextureRect/SeedInput".get_seed()
 
@@ -17,7 +17,7 @@ func _on_start_button_press() -> void: #load main scene and pass the seed
 	get_tree().current_scene = main_scene
 	
 
-# Called when the node enters the scene tree for the first time.
+#called when the node enters the scene tree for the first time
 func _ready() -> void:
 	pressed.connect(_on_start_button_press)
 	pass

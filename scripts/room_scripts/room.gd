@@ -2,6 +2,7 @@ extends TileMapLayer
 
 @export var source_id: int = 1
 
+#Atlas coordinates for floor and wall tile components
 const TILE_COORDS = {
 	"OUTSIDE": Vector2i(8,7),
 	"WALL": {

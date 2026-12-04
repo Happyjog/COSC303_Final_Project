@@ -3,7 +3,7 @@ extends LineEdit
 var regex
 var old_text
 
-func get_seed() -> int: # return random seed if there is none, otherwise 
+func get_seed() -> int: # return random seed if there is none given, otherwise return given
 	if text == "":
 		return randi()
 	else:

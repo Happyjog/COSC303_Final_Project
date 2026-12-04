@@ -32,8 +32,7 @@ const TEXTURE_TILES = {
 }
 
 
-#creates an object entry containing its atlas coordinate
-#and optional flip transformations
+#creates an object entry containing its atlas coordinate and optional flip transformations
 func create_object(
 	atlas_coord: Vector2i,
 	flip_h: bool = false,
@@ -114,17 +113,11 @@ func generate_objects( layout: Array, rng: RandomNumberGenerator ) -> Dictionary
 	return objects
 
 
-#renders previously generated objects.
-#no random choices are made here.
-func render_objects(
-	objects: Dictionary,
-	origin: Vector2i
-) -> void:
-
+#renders previously generated objects given tile atlas array
+#no random choices are made here
+func render_objects( objects: Dictionary, origin: Vector2i ) -> void:
 	for local_position in objects:
-
 		var item: Dictionary = objects[local_position]
-
 		var atlas_coord: Vector2i = item["atlas"]
 		var flip_h: bool = item.get("flip_h", false)
 		var flip_v: bool = item.get("flip_v", false)
