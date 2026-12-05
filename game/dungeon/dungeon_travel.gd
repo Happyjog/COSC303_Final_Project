@@ -4,7 +4,6 @@ const Generator = preload("res://scripts/init_dungeon.gd")
 const Direction = Generator.Direction
 const ENEMY_SCENE := preload("res://game/actors/dungeon_enemy.tscn")
 const ITEM_SCENE := preload("res://game/items/item_pickup.tscn")
-const STAKE_DROP_CHANCE := 0.10
 
 var rooms: Array
 var exit_room := Vector2i(-1, -1)
@@ -78,11 +77,9 @@ func _plan_items(room: Generator.Room, rng: RandomNumberGenerator) -> Array[Dict
 	var names: Array[String] = []
 	match room.type:
 		Generator.RoomType.START:
-			names = ["Health Potion", "Magic Compass"]
+			names = ["Health Potion", "Magic Compass", "Wooden Stake"]
 		Generator.RoomType.TREASURE:
 			names = ["Bomb"]
-			if rng.randf() < STAKE_DROP_CHANCE:
-				names.append("Wooden Stake")
 		Generator.RoomType.FIGHT:
 			names = ["Health Potion" if rng.randf() < 0.5 else "Bomb"]
 		Generator.RoomType.BASIC:
@@ -136,17 +133,36 @@ func _load_items(entries: Array[Dictionary]) -> void:
 	for entry in entries:
 		if entry.collected:
 			continue
-		var pickup := ITEM_SCENE.instantiate()
-		pickup.item_name = entry.item
-		pickup.collected.connect(func(item_name: String) -> void:
-			# Keep collection state in the room plan after the pickup node disappears.
-			entry.collected = true
-			$"../Inventory".add_item(item_name)
-			if item_name == "Magic Compass":
-				_update_compass()
-		)
-		items.add_child(pickup)
-		pickup.global_position = tiles.to_global(tiles.map_to_local(entry.cell))
+		_spawn_item(entry)
+
+# Description: Leave a potion or bomb on the defeated enemy's tile.
+# Input: Defeated enemy node
+# Output: Pickup saved in the current room and placed on its floor
+func drop_enemy_item(enemy: DungeonEnemy) -> void:
+	if rooms.is_empty():
+		return
+	var cell := tiles.local_to_map(tiles.to_local(enemy.global_position))
+	var item_name := "Health Potion" if randf() < 0.5 else "Bomb"
+	var entry := {"item": item_name, "cell": cell, "collected": false}
+	# Save the drop with the room so leaving before collecting it does not erase it.
+	room_items[Generator.current_room_vector].append(entry)
+	_spawn_item(entry)
+
+# Description: Place a pickup and link its collection to the saved room entry.
+# Input: Pickup record with an item name, tile, and collection state
+# Output: Pickup node that adds the item to inventory when collected
+func _spawn_item(entry: Dictionary) -> void:
+	var pickup := ITEM_SCENE.instantiate()
+	pickup.item_name = entry.item
+	pickup.collected.connect(func(item_name: String) -> void:
+		# Keep collection state in the room plan after the pickup node disappears.
+		entry.collected = true
+		$"../Inventory".add_item(item_name)
+		if item_name == "Magic Compass":
+			_update_compass()
+	)
+	$"../RoomItems".add_child(pickup)
+	pickup.global_position = tiles.to_global(tiles.map_to_local(entry.cell))
 
 # Description: Use the current room and exit to position the arrow, if the player has the compass and a route exists.
 # Input: Compass ownership, current room, and exit

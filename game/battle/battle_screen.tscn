@@ -9,6 +9,8 @@
 [ext_resource type="Shader" path="res://game/battle/effects/pixel_thrust.gdshader" id="5_thrust"]
 [ext_resource type="Shader" path="res://game/battle/effects/pixel_explosion.gdshader" id="6_explosion"]
 
+[ext_resource type="Theme" path="res://game/labyrinth_ui.tres" id="7_ui"]
+
 [sub_resource type="ShaderMaterial" id="ThrustMaterial"]
 shader = ExtResource("5_thrust")
 
@@ -25,6 +27,7 @@ layer = 10
 script = ExtResource("3_battle")
 
 [node name="Backdrop" type="ColorRect" parent="." unique_id=316470756]
+theme = ExtResource("7_ui")
 texture_filter = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -58,7 +61,7 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -172.0
+offset_left = -218.0
 offset_top = -76.0
 offset_right = -24.0
 offset_bottom = -24.0
@@ -85,7 +88,7 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -172.0
+offset_left = -218.0
 offset_top = -250.0
 offset_right = -24.0
 offset_bottom = -84.0

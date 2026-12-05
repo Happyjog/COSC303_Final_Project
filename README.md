@@ -39,11 +39,20 @@ g++ main.cpp Dungeon.cpp Entity.cpp Item.cpp presets.cpp -o game
 | 11/29 | 2 		| Added the BFS Algorithm to search for the best path between rooms, did some finalizing and polishing, fixed collision issues | |
 
 ### Jouji
-| Date  | Time(hrs) | Description                          | Notes/Link |
-|-------|----------|---------------------------------------|------------|
-| 10/15 | 2        |Downloaded and read Godot documentation|            |
-| 10/26 | 2        |Read more documentation                |            |
-| 11/05 | 1        |Worked on entity_data.gd               |            |
+
+| Date | Time (hrs) | Description | Notes/Link |
+| --- | ---: | --- | --- |
+| 10/15 | 2 | Downloaded Godot and read the documentation. | [Godot step-by-step guide](https://docs.godotengine.org/en/stable/getting_started/step_by_step/index.html) |
+| 10/26 | 2 | Continued reading the documentation. | |
+| 11/05 | 1 | Started the GDScript entity data class. | |
+| 11/16 | 1 | Added stationary skeletons as test enemies. | |
+| 11/18 | 2 | Set up the player demo on another computer and ran it alongside Alex’s main scene. Investigated differences in the doorways and camera view. | |
+| 11/18 | 1 | Started the inventory system and made a Bomb item to test it. | |
+| 11/21 | 2.5 | Added player movement and sprite flipping. Connected skeleton contact to the first battle screen and tested pickups. | [Godot 2D movement](https://docs.godotengine.org/en/stable/tutorials/2d/2d_movement.html) |
+| 11/22 | 0.5 | Added the playable character to the main dungeon scene. | |
+| 11/26 | 2 | Integrated turn-based battles and inventory into the dungeon. Added the blue-flame skull, vampire boss, and Wooden Stake. | [Godot Area2D signal](https://docs.godotengine.org/en/stable/classes/class_area2d.html#class-area2d-signal-body-entered)<br>[Godot Tween](https://docs.godotengine.org/en/stable/classes/class_tween.html) |
+| 11/27 | 3 | Added the slash, stake thrust, and bomb explosion effects and timed them to combat actions. | [Original Pixel Slash shader](https://godotshaders.com/shader/pixel-slash-shader/) |
+| 11/30 | 4 | Added doorway fades, seeded enemy and item placement, and the Magic Compass. | |
 
 
 ### Current Progress Reflection
@@ -95,3 +104,17 @@ Jouji — Entities, player, and combat systems
 
 Sources:
 https://godotshaders.com/shader/pixel-slash-shader/
+
+Meeting #2 - 11/24/2026
+
+	We called on the phone this time before thanksgiving to catch up on what we were doing. We got to
+a point where we could share what we could do and cross over before hopefully working a lot more over thanksgiving break.
+We talked about which parts we’ll need to connect over break. Alex has the room generation working, and Jouji has the player,
+test enemies, pickups, and the first battle screen. We still need to use the room connections to move the player through
+doors and put enemies and items in the generated rooms. Once Alex has shortest-path search working, Jouji 
+can use it for the item that points the player toward the exit.
+
+
+Communication after 11/24:
+We had no more formal meetings, but we texted when we pushed and sent snippets of information on where to find and use the functions
+that connect our parts of the project to the other person. 

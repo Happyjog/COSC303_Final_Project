@@ -18,7 +18,9 @@ func _ready() -> void:
 	%Potion.pressed.connect(_take_turn.bind("Health Potion"))
 	%Bomb.pressed.connect(_take_turn.bind("Bomb"))
 	%Stake.pressed.connect(_take_turn.bind("Wooden Stake"))
-	$Backdrop/EndBattle.pressed.connect(_leave)
+	# Testing only: bypass the fight to check the return to the dungeon.
+	# $Backdrop/EndBattle.pressed.connect(_leave)
+	$Backdrop/EndBattle.hide()
 
 # Description: Use player_stats, encounter, and bag to initialize and display a battle.
 # Input: Player stats, enemy, and inventory
@@ -62,17 +64,15 @@ func _refresh() -> void:
 	%Bomb.disabled = locked or inventory.quantities["Bomb"] == 0
 	%Stake.text = "Wooden Stake × %d" % inventory.quantities["Wooden Stake"]
 	%Stake.disabled = locked or inventory.quantities["Wooden Stake"] == 0
-	$Backdrop/EndBattle.disabled = busy or inventory_open
-	$Backdrop/EndBattle.text = "Restart" if hero.health == 0 else "End Battle"
 	if over and not busy:
 		%Message.text = "You were defeated." if hero.health == 0 else "%s defeated!" % opponent.display_name
 
-# Description: Emit finished when the player can leave the battle screen.
+# Description: End an unfinished fight early for testing.
 # Input: Battle lock state
 # Output: finished signal if leaving is allowed
-func _leave() -> void:
-	if not busy and not inventory_open:
-		finished.emit()
+# func _leave() -> void:
+# 	if not busy and not inventory_open and hero.health > 0 and enemy.health > 0:
+# 		finished.emit()
 
 # Description: Resolve the chosen action and any enemy reply, updating HP, inventory, and the UI.
 # Input: Selected action and current combat state
@@ -120,6 +120,10 @@ func _take_turn(action: String) -> void:
 			%Message.text = "%s  %s recovers %d HP." % [message, opponent.display_name, enemy.health - before]
 	busy = false
 	_refresh()
+	if hero.health == 0 or enemy.health == 0:
+		# Leave the result visible briefly before returning or showing the ending.
+		await get_tree().create_timer(0.55).timeout
+		finished.emit()
 
 # Description: Play the slash animation with a direction and palette based on attacker.
 # Input: Attacker node
