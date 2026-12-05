@@ -26,9 +26,9 @@ func add_item(item_name: String) -> void:
 # Output: Updated labels and compass visibility
 func _refresh() -> void:
 	%Compass.visible = quantities["Magic Compass"] > 0
-	%Potion.text = "Health Potion × %d    ·    Restores %d HP" % [quantities["Health Potion"], POTION_HEAL]
-	%Bomb.text = "Bomb × %d    ·    Deals %d damage" % [quantities["Bomb"], BOMB_DAMAGE]
-	%Stake.text = "Wooden Stake × %d    ·    %d damage (%d vs. vampire)" % [quantities["Wooden Stake"], STAKE_DAMAGE, STAKE_DAMAGE * STAKE_BOSS_MULTIPLIER]
+	%Potion.text = "Health Potion x %d    ·    Restores %d HP" % [quantities["Health Potion"], POTION_HEAL]
+	%Bomb.text = "Bomb x %d    ·    Deals %d damage" % [quantities["Bomb"], BOMB_DAMAGE]
+	%Stake.text = "Wooden Stake x %d    ·    %d damage (%d vs. vampire)" % [quantities["Wooden Stake"], STAKE_DAMAGE, STAKE_DAMAGE * STAKE_BOSS_MULTIPLIER]
 
 # Description: Spend one of item_name and return true, or return false if none are available.
 # Input: Item name
