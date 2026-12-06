@@ -58,11 +58,11 @@ func _refresh() -> void:
 	var locked := busy or inventory_open or over
 	%Health.text = "Player  %d/%d HP     %s  %d/%d HP" % [hero.health, hero.max_health, opponent.display_name, enemy.health, enemy.max_health]
 	%Attack.disabled = locked
-	%Potion.text = "Health Potion × %d" % inventory.quantities["Health Potion"]
-	%Bomb.text = "Bomb × %d" % inventory.quantities["Bomb"]
+	%Potion.text = "Health Potion x %d" % inventory.quantities["Health Potion"]
+	%Bomb.text = "Bomb x %d" % inventory.quantities["Bomb"]
 	%Potion.disabled = locked or hero.health == hero.max_health or inventory.quantities["Health Potion"] == 0
 	%Bomb.disabled = locked or inventory.quantities["Bomb"] == 0
-	%Stake.text = "Wooden Stake × %d" % inventory.quantities["Wooden Stake"]
+	%Stake.text = "Wooden Stake x %d" % inventory.quantities["Wooden Stake"]
 	%Stake.disabled = locked or inventory.quantities["Wooden Stake"] == 0
 	if over and not busy:
 		%Message.text = "You were defeated." if hero.health == 0 else "%s defeated!" % opponent.display_name
